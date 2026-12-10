@@ -1,6 +1,7 @@
 package pu.fmi.modelrent.service;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import pu.fmi.modelrent.exception.ModelRentException;
@@ -72,5 +73,51 @@ public class JobServiceTest {
                 "Role does not allow this model",
                 exception.getMessage()
         );
+    }
+
+    // Домашно - Тест 4
+    @Test
+    @DisplayName("Студент надвишава месечната квота")
+    void testThatStudentCannotExceedMonthlyQuota(){
+
+        Client client = new Client(
+                "Tsvetan Ivanov",
+                Role.STUDENT);
+
+        // вече е ползвал 150 000 токена, квотата му е 200 000
+        client.addUsedTokens(150_000);
+
+        ModelRentException exception = assertThrowsExactly(
+                ModelRentException.class,
+                () -> jobService.submitJob(client,
+                        "maritsa-small-1",
+                        60_000)
+        );
+
+        assertEquals("Monthly quota exceeded", exception.getMessage());
+    }
+
+    // Домашно - Тест 5
+    @Test
+    @DisplayName("Не може да се стартира задача, ако моделът е зает")
+    void testThatSecondJobCannotStartWhenModelIsBusy(){
+
+        Client client = new Client(
+                "Tsvetan Ivanov",
+                Role.PARTNER);
+
+        // две задачи към един и същ модел
+        Job firstJob = jobService.submitJob(client, "trakia-medium-1", 10_000);
+        Job secondJob = jobService.submitJob(client, "trakia-medium-1", 5_000);
+
+        // първата тръгва и моделът става зает
+        jobService.startJob(firstJob.getId());
+
+        ModelRentException exception = assertThrowsExactly(
+                ModelRentException.class,
+                () -> jobService.startJob(secondJob.getId())
+        );
+
+        assertEquals("Model is busy", exception.getMessage());
     }
 }
